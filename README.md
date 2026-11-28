@@ -65,9 +65,19 @@ SECRET_KEY=
 # Server port (e.g., 5000)
 PORT=
 
-# Email account used to send reminder emails
-EMAIL=
-PASSWORD=
+# Reminder emails (sent through Brevo)
+BREVO_API_KEY=
+EMAIL_FROM=
+EMAIL_FROM_NAME=Job Tracker
+
+# Time zone used for reminder times, e.g. Asia/Kolkata (default: UTC)
+APP_TIMEZONE=
+
+# Optional: extra allowed frontend origins, comma separated
+CLIENT_ORIGIN=
+
+# Set to false when using a local MySQL server without SSL
+DB_SSL=
 ```
 
 > The client calls the backend using the `api_url` constant at the top of each file in `client/src/pages/`. Change it to your own backend URL (or `http://localhost:5000/api` for local development).
@@ -75,7 +85,10 @@ PASSWORD=
 ## Run the project
 
 ```bash
-# Run server (from the server directory)
+# Run server for development (from the server directory, restarts on changes)
+npm run dev
+
+# Run server in production (what Render should use)
 npm start
 
 # Run client (from the client directory)

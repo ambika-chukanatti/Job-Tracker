@@ -42,11 +42,13 @@ const labelClass = "block text-xs text-gray-400 dark:text-gray-500 mb-1.5";
 const EditJobModal = ({ ji, job, isOpen, onClose, onSave, companies, isEdit }) => {
   const [formData, setFormData] = useState(isEdit && job ? job : newJob);
   const [fileError, setFileError] = useState("");
+  const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setFormData(isEdit && job ? job : newJob);
     setFileError("");
+    setFormError("");
   }, [isEdit, job, isOpen]);
 
   const handleChange = (e) => {
@@ -84,6 +86,17 @@ const EditJobModal = ({ ji, job, isOpen, onClose, onSave, companies, isEdit }) =
 
   const handleSubmit = async () => {
     if (saving) return; // prevents double submits
+
+    // Check what the database needs before calling the server. Before this, an empty
+    // company/status/salary reached the database and came back as a raw SQL error.
+    if (!formData.job_title?.trim()) return setFormError("Enter a job title.");
+    if (!formData.company_id || Number(formData.company_id) <= 0) return setFormError("Select a company. Add one on the Companies page first if the list is empty.");
+    if (!formData.status) return setFormError("Select a status.");
+    if (formData.salary !== "" && formData.salary != null && !(Number(formData.salary) >= 0)) {
+      return setFormError("Salary must be a number.");
+    }
+
+    setFormError("");
     setSaving(true);
     try {
       // The Dashboard closes the modal after a successful save,
@@ -334,6 +347,10 @@ const EditJobModal = ({ ji, job, isOpen, onClose, onSave, companies, isEdit }) =
             )}
           </div>
         </div>
+
+        {formError && (
+          <p role="alert" className="px-6 pb-3 text-xs text-red-600 dark:text-red-400 text-right">{formError}</p>
+        )}
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-gray-100 dark:border-gray-800">

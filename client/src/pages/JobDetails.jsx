@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useToast } from "../components/ToastContext"; // adjust path if needed
+import { safeUrl } from "../utils/safeUrl";
 
 const api_url = "https://job-tracker-ya9s.onrender.com/api";
 
@@ -19,6 +20,19 @@ const statusSteps = ["Bookmarked", "Applying", "Applied", "Interviewing", "Negot
 
 // Light mode keeps the soft pastel look. Dark mode uses a stronger tint of the
 // same color with a light text, so every status stays vivid on a dark background.
+// The real statuses don't match the progress steps one to one, so map them.
+// Ended applications (no response / not selected / withdrew) fill the bar up to "Closed".
+const statusStepIndex = {
+  Bookmarked: 0,
+  Applied: 2,
+  Interviewing: 3,
+  Negotiating: 4,
+  Accepted: 5,
+  "No Response": 6,
+  "Not Selected": 6,
+  "I Withdrew": 6,
+};
+
 const statusColors = {
   Bookmarked:    "bg-gray-100 text-gray-600 dark:bg-gray-400/25 dark:text-gray-200",
   Applied:       "bg-blue-50 text-blue-600 dark:bg-blue-500/25 dark:text-blue-300",
@@ -68,7 +82,7 @@ const JobDetails = () => {
     getJob();
   }, [id]); // reload if the user opens a different job
 
-  const activeStepIndex = statusSteps.indexOf(job?.status);
+  const activeStepIndex = statusStepIndex[job?.status] ?? -1;
 
   const tabs = [
     { name: "Job info",    key: "info"        },
@@ -78,7 +92,6 @@ const JobDetails = () => {
   ];
 
   const metaFields = [
-    { label: "Bookmarked", value: job?.bookmarked  },
     { label: "Applied",    value: job?.date_applied },
     { label: "Deadline",   value: job?.deadline ? `${job.deadline}${job.deadline_time ? " " + job.deadline_time.slice(0, 5) : ""}` : null },
     { label: "Follow-up",  value: job?.follow_up ? `${job.follow_up}${job.follow_up_time ? " " + job.follow_up_time.slice(0, 5) : ""}` : null },
@@ -158,7 +171,7 @@ const JobDetails = () => {
             </div>
 
             {/* Meta fields */}
-            <div className="grid grid-cols-4 gap-2 mt-5 pt-5 border-t border-gray-100 dark:border-gray-700">
+            <div className="grid grid-cols-3 gap-2 mt-5 pt-5 border-t border-gray-100 dark:border-gray-700">
               {metaFields.map(({ label, value }) => (
                 <div key={label} className="text-center">
                   <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
@@ -197,8 +210,8 @@ const JobDetails = () => {
                   ].map(({ label, value, isLink }) => (
                     <div key={label} className="text-center">
                       <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{label}</p>
-                      {isLink && value ? (
-                        <a href={value} target="_blank" rel="noopener noreferrer"
+                      {isLink && safeUrl(value) ? (
+                        <a href={safeUrl(value)} target="_blank" rel="noopener noreferrer"
                           className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
                           View posting
                         </a>

@@ -9,6 +9,17 @@ export const updateTarget = async (req, res) => {
     const user_id = req.user.id;
     const { goal, deadline, salary_min, salary_max } = req.body;
 
+    if (!goal?.toString().trim() || !deadline) {
+      return res.status(400).json({ error: "Target title and target date are required." });
+    }
+    const min = Number(salary_min), max = Number(salary_max);
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < 0) {
+      return res.status(400).json({ error: "Enter valid salary amounts." });
+    }
+    if (min > max) {
+      return res.status(400).json({ error: "Minimum salary can't be higher than maximum salary." });
+    }
+
     // Find the existing target
     let target = await Target.findOne({ where: { user_id } });
 

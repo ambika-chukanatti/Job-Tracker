@@ -12,18 +12,41 @@ const labelClass = "block text-xs text-gray-400 mb-1.5";
 
 const GoalEditModal = ({ goal, onSave, onClose, isOpen }) => {
   const [formData, setFormData] = useState(goal ?? newGoal);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
+  // Also reset on open, so cancelled edits don't show up the next time
   useEffect(() => {
     setFormData(goal ?? newGoal);
-  }, [goal]);
+    setError("");
+  }, [goal, isOpen]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = () => {
-    onSave(formData);
-    onClose();
+  // The parent closes the modal only when the save worked, so a failed save keeps the user's input
+  const handleSubmit = async () => {
+    if (saving) return;
+    if (!formData.goal?.trim() || !formData.deadline) {
+      setError("Enter a target title and a target date.");
+      return;
+    }
+    if (Number(formData.salary_min) > Number(formData.salary_max)) {
+      setError("Minimum salary can't be higher than maximum salary.");
+      return;
+    }
+    setError("");
+    setSaving(true);
+    try {
+      await onSave({
+        ...formData,
+        salary_min: formData.salary_min || 0,
+        salary_max: formData.salary_max || 0,
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -97,21 +120,25 @@ const GoalEditModal = ({ goal, onSave, onClose, isOpen }) => {
               />
             </div>
           </div>
+
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
         </div>
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-gray-100">
           <button
             onClick={onClose}
-            className="text-sm text-gray-500 hover:text-gray-700 px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
+            disabled={saving}
+            className="text-sm text-gray-500 hover:text-gray-700 px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
-            className="text-sm font-medium bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer"
+            disabled={saving}
+            className="text-sm font-medium bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Save
+            {saving ? "Saving…" : "Save"}
           </button>
         </div>
       </div>

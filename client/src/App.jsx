@@ -1,8 +1,12 @@
 import React from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import { Dashboard, JobDetails, Profile, Signin, Signup, Companies, Error, Statistics, Notifications } from './pages';
 import { Header } from './components';
+
+// Pages other than sign in / sign up need a token; without one, go to the sign-in page
+const RequireAuth = ({ children }) =>
+  sessionStorage.getItem("token") ? children : <Navigate to="/" replace />;
 
 const App = () => {
   const location = useLocation()
@@ -14,7 +18,7 @@ const App = () => {
         <Route
           path="*"
           element={
-            <>
+            <RequireAuth>
               <Header />
               <main className="relative flex flex-col justify-start w-full bg-[#f9fafe] dark:bg-gray-950 min-h-[calc(100vh-73px)]">
                 <Routes>
@@ -27,7 +31,7 @@ const App = () => {
                   <Route path="*" element={<Error />} />
                 </Routes>
               </main>
-            </>
+            </RequireAuth>
           }
         />
       </Routes>

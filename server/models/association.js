@@ -15,9 +15,6 @@ Company.belongsTo(User, { foreignKey: 'user_id' });  // Each Company belongs to 
 Company.hasMany(Job, { foreignKey: 'company_id', onDelete: 'CASCADE' });
 Job.belongsTo(Company, { foreignKey: 'company_id' });  // Each Job belongs to one Company
 
-User.hasMany(Company, { foreignKey: 'user_id', onDelete: 'CASCADE' });
-Company.belongsTo(User, { foreignKey: 'user_id' });
-
 User.hasOne(Target, { foreignKey: 'user_id', onDelete: 'CASCADE' });
 Target.belongsTo(User, { foreignKey: 'user_id' });
 

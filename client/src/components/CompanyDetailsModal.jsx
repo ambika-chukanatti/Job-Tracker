@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CompanyEditModal } from "../components";
+import { safeUrl } from "../utils/safeUrl";
 
 const CompanyDetailsModal = ({ ci, company, isOpen, onClose, onDelete, onSave }) => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -36,7 +37,7 @@ const CompanyDetailsModal = ({ ci, company, isOpen, onClose, onDelete, onSave })
                 <p className="text-sm font-medium text-gray-900">{company.company_name}</p>
                 {company.website && (
                   <a
-                    href={company.website}
+                    href={safeUrl(company.website) || undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs text-blue-400 hover:underline"

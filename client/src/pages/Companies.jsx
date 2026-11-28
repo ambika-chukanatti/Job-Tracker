@@ -69,7 +69,7 @@ const Companies = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this company?")) return;
+    if (!window.confirm("Delete this company? All jobs you saved for it will be deleted too.")) return;
     try {
       const response = await fetch(`${api_url}/company/${id}`, {
         method: "DELETE",

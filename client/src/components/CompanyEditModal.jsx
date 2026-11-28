@@ -26,19 +26,27 @@ const labelClass = "block text-xs text-gray-400 mb-1.5";
 
 const CompanyEditModal = ({ ci, company, isOpen, onClose, onSave, isEdit }) => {
   const [formData, setFormData] = useState(isEdit && company ? company : newCompany);
+  const [saving, setSaving] = useState(false);
 
+  // Reset whenever the modal opens, otherwise "Add company" kept the previous company's values
   useEffect(() => {
     setFormData(isEdit && company ? company : newCompany);
-  }, [isEdit, company]);
+  }, [isEdit, company, isOpen]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  // The parent closes the modal only when the save worked, so a failed save keeps the user's input
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave(formData, formData.id, ci);
-    onClose();
+    if (saving) return;
+    setSaving(true);
+    try {
+      await onSave(formData, formData.id, ci);
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -79,6 +87,9 @@ const CompanyEditModal = ({ ci, company, isOpen, onClose, onSave, isEdit }) => {
                   name={key}
                   value={formData[key] || ""}
                   onChange={handleChange}
+                  required
+                  min={type === "number" ? (key === "year_founded" ? 1000 : 0) : undefined}
+                  max={key === "year_founded" ? new Date().getFullYear() : undefined}
                   className={inputClass}
                 />
               </div>
@@ -96,9 +107,10 @@ const CompanyEditModal = ({ ci, company, isOpen, onClose, onSave, isEdit }) => {
             </button>
             <button
               type="submit"
-              className="text-sm font-medium bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer"
+              disabled={saving}
+              className="text-sm font-medium bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {isEdit ? "Save changes" : "Add company"}
+              {saving ? "Saving…" : isEdit ? "Save changes" : "Add company"}
             </button>
           </div>
         </form>

@@ -9,11 +9,10 @@ const sequelize = new Sequelize(
     port: process.env.DB_PORT,
     dialect: 'mysql',
     logging: false,
-    dialectOptions: {
-      ssl: {
-        rejectUnauthorized: false 
-      }
-    }
+    // Hosted MySQL (e.g. Railway) needs SSL; set DB_SSL=false for a local MySQL server.
+    dialectOptions: process.env.DB_SSL === 'false'
+      ? {}
+      : { ssl: { rejectUnauthorized: false } }
   }
 );
 

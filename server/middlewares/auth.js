@@ -4,8 +4,6 @@ import { User } from '../models/association.js';
 const auth = async (req, res, next) => {
     try {
         const authHeader = req.header("Authorization");
-        console.log("=== AUTH HEADER ===", authHeader);
-
         if (!authHeader) {
             return res.status(401).json({ message: "Access denied. No token provided." });
         }
@@ -13,8 +11,6 @@ const auth = async (req, res, next) => {
         const token = authHeader.startsWith("Bearer ")
             ? authHeader.slice(7)
             : authHeader;
-
-        console.log("=== TOKEN ===", token);
 
         const decoded = jwt.verify(token, process.env.SECRET_KEY);
 

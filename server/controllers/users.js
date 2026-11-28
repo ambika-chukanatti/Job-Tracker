@@ -2,17 +2,27 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import User from "../models/user.js";
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const createUser = async (req, res) => {
     try {
         const { username, email, password } = req.body;
+
+        if (!username?.trim() || !email?.trim() || !password) {
+            return res.status(400).json({ error: "Username, email and password are required." });
+        }
+        if (!EMAIL_RE.test(email.trim())) {
+            return res.status(400).json({ error: "Enter a valid email address." });
+        }
+        if (password.length < 6) {
+            return res.status(400).json({ error: "Password must be at least 6 characters." });
+        }
+
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        console.log("Plain Password:", password);
-        console.log("Hashed Password:", hashedPassword);
-
         const user = await User.create({ 
-            username, 
-            email, 
+            username: username.trim(),
+            email: email.trim(),
             password: hashedPassword 
         });
 
@@ -26,6 +36,9 @@ const createUser = async (req, res) => {
 
         res.status(201).json({ message: "User created successfully", data });
     } catch (error) {
+        if (error.name === "SequelizeUniqueConstraintError") {
+            return res.status(409).json({ error: "An account with this email already exists." });
+        }
         console.log(error)
         res.status(500).json({ error: error.message });
     }
@@ -34,18 +47,16 @@ const createUser = async (req, res) => {
 const verifyUser = async (req, res) => {
     try {
         const { email, password } = req.body;
-        console.log("Received Email:", email);
-        console.log("Received Password:", password);
+        if (!email || !password) {
+            return res.status(400).json({ error: "Email and password are required." });
+        }
 
         const user = await User.findOne({ where: { email } });
         if (!user) {
             return res.status(404).json({ error: "User not found" });
         }
 
-        console.log("Stored Password (hashed):", user.password);
-
         const isMatch = await bcrypt.compare(password, user.password);
-        console.log("Password Match Result:", isMatch);
 
         if (!isMatch) {
             return res.status(401).json({ error: "Invalid credentials" });
@@ -89,9 +100,9 @@ const getUser = async (req, res) => {
 
 const deleteUser = async (req, res) => {
     try {
-        const { id } = req.params;
-
-        const user = await User.findByPk(id);
+        // The route is DELETE /user (no :id), so use the authenticated user.
+        // This also stops one user from deleting another account.
+        const user = await User.findByPk(req.user.id);
         if (!user) {
             return res.status(404).json({ error: "User not found" });
         }
@@ -116,16 +127,31 @@ const updateUser = async (req, res) => {
 
         // If password is provided, hash it before updating
         if (password) {
+            if (password.length < 6) {
+                return res.status(400).json({ error: "Password must be at least 6 characters." });
+            }
             user.password = await bcrypt.hash(password, 10);
         }
 
-        if (username) user.username = username;
-        if (email) user.email = email;
+        if (username?.trim()) user.username = username.trim();
+        if (email?.trim()) {
+            if (!EMAIL_RE.test(email.trim())) {
+                return res.status(400).json({ error: "Enter a valid email address." });
+            }
+            user.email = email.trim();
+        }
 
         await user.save();
 
-        res.status(200).json({ message: "User updated successfully", user });
+        // Never send the password hash back to the browser
+        res.status(200).json({
+            message: "User updated successfully",
+            user: { username: user.username, email: user.email },
+        });
     } catch (error) {
+        if (error.name === "SequelizeUniqueConstraintError") {
+            return res.status(409).json({ error: "An account with this email already exists." });
+        }
         console.error("Error in updateUser:", error);
         res.status(500).json({ error: error.message });
     }
